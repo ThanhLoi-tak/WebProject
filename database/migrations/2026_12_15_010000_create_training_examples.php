@@ -26,9 +26,7 @@ return new class extends Migration
         Schema::create('training_runs', function (Blueprint $t) {
             $t->uuid('id')->primary();
             $t->foreignUuid('record_id')->constrained('training_records')->cascadeOnDelete();
-            // SQL Server chỉ cho phép một đường xóa dây chuyền từ users qua training_records.
-            $t->foreignId('requested_by')->constrained('users')
-                ->onDelete(Schema::getConnection()->getDriverName() === 'sqlsrv' ? 'no action' : 'cascade');
+            $t->foreignId('requested_by')->constrained('users')->cascadeOnDelete();
             $t->unsignedInteger('revision');
             $t->string('payload_hash', 64);
             $t->uuid('idempotency_key');
@@ -42,9 +40,7 @@ return new class extends Migration
         Schema::create('training_audits', function (Blueprint $t) {
             $t->id();
             $t->foreignUuid('record_id')->constrained('training_records')->cascadeOnDelete();
-            // SQL Server chỉ cho phép một đường xóa dây chuyền từ users qua training_records.
-            $t->foreignId('actor_id')->constrained('users')
-                ->onDelete(Schema::getConnection()->getDriverName() === 'sqlsrv' ? 'no action' : 'cascade');
+            $t->foreignId('actor_id')->constrained('users')->cascadeOnDelete();
             $t->unsignedInteger('revision');
             $t->string('event', 40);
             $t->string('payload_hash', 64);

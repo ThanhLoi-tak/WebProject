@@ -7,24 +7,23 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-        // NO ACTION chặn xóa khi còn tham chiếu và chạy được trên cả SQL Server.
         Schema::create('ai_collections', function (Blueprint $t) {
-            $t->id(); $t->foreignId('owner_id')->constrained('users')->noActionOnDelete();
+            $t->id(); $t->foreignId('owner_id')->constrained('users')->restrictOnDelete();
             $t->string('name', 150); $t->text('description')->nullable(); $t->timestamps();
         });
         Schema::create('ai_collection_users', function (Blueprint $t) {
             $t->id();
-            $t->foreignId('collection_id')->constrained('ai_collections')->noActionOnDelete();
-            $t->foreignId('user_id')->constrained('users')->noActionOnDelete();
+            $t->foreignId('collection_id')->constrained('ai_collections')->restrictOnDelete();
+            $t->foreignId('user_id')->constrained('users')->restrictOnDelete();
             $t->unique(['collection_id', 'user_id'], 'ai_collection_user_unique');
         });
         Schema::create('ai_documents', function (Blueprint $t) {
-            $t->id(); $t->foreignId('collection_id')->constrained('ai_collections')->noActionOnDelete();
+            $t->id(); $t->foreignId('collection_id')->constrained('ai_collections')->restrictOnDelete();
             $t->string('title', 200); $t->unsignedBigInteger('current_version_id')->nullable();
             $t->timestamps();
         });
         Schema::create('ai_versions', function (Blueprint $t) {
-            $t->id(); $t->foreignId('document_id')->constrained('ai_documents')->noActionOnDelete();
+            $t->id(); $t->foreignId('document_id')->constrained('ai_documents')->restrictOnDelete();
             $t->unsignedInteger('number'); $t->string('path'); $t->string('filename');
             $t->string('extension', 10); $t->string('sha256', 64);
             $t->string('status', 20)->default('pending'); $t->text('error')->nullable();
@@ -35,35 +34,35 @@ return new class extends Migration {
             $t->unique(['document_id', 'number'], 'ai_version_number_unique');
         });
         Schema::create('ai_chunks', function (Blueprint $t) {
-            $t->id(); $t->foreignId('version_id')->constrained('ai_versions')->noActionOnDelete();
+            $t->id(); $t->foreignId('version_id')->constrained('ai_versions')->restrictOnDelete();
             $t->string('point_id', 36)->unique('ai_chunk_point_unique');
             $t->unsignedInteger('position'); $t->unsignedInteger('page')->nullable();
             $t->string('section', 200)->nullable(); $t->longText('content'); $t->timestamps();
             $t->unique(['version_id', 'position'], 'ai_chunk_position_unique');
         });
         Schema::create('ai_nodes', function (Blueprint $t) {
-            $t->id(); $t->foreignId('collection_id')->constrained('ai_collections')->noActionOnDelete();
-            $t->foreignId('version_id')->nullable()->constrained('ai_versions')->noActionOnDelete();
-            $t->foreignId('chunk_id')->nullable()->constrained('ai_chunks')->noActionOnDelete();
+            $t->id(); $t->foreignId('collection_id')->constrained('ai_collections')->restrictOnDelete();
+            $t->foreignId('version_id')->nullable()->constrained('ai_versions')->restrictOnDelete();
+            $t->foreignId('chunk_id')->nullable()->constrained('ai_chunks')->restrictOnDelete();
             $t->string('kind', 30); $t->string('label', 200); $t->string('node_key', 64);
             $t->timestamps(); $t->unique(['collection_id', 'node_key'], 'ai_node_key_unique');
         });
         Schema::create('ai_edges', function (Blueprint $t) {
-            $t->id(); $t->foreignId('collection_id')->constrained('ai_collections')->noActionOnDelete();
-            $t->foreignId('source_id')->constrained('ai_nodes')->noActionOnDelete();
-            $t->foreignId('target_id')->constrained('ai_nodes')->noActionOnDelete();
-            $t->foreignId('evidence_chunk_id')->nullable()->constrained('ai_chunks')->noActionOnDelete();
+            $t->id(); $t->foreignId('collection_id')->constrained('ai_collections')->restrictOnDelete();
+            $t->foreignId('source_id')->constrained('ai_nodes')->restrictOnDelete();
+            $t->foreignId('target_id')->constrained('ai_nodes')->restrictOnDelete();
+            $t->foreignId('evidence_chunk_id')->nullable()->constrained('ai_chunks')->restrictOnDelete();
             $t->string('relation', 80); $t->string('origin', 20)->default('structural');
             $t->string('status', 20)->default('approved'); $t->text('evidence_quote')->nullable();
             $t->timestamps();
         });
         Schema::create('ai_conversations', function (Blueprint $t) {
-            $t->id(); $t->foreignId('user_id')->constrained('users')->noActionOnDelete();
-            $t->foreignId('collection_id')->constrained('ai_collections')->noActionOnDelete();
+            $t->id(); $t->foreignId('user_id')->constrained('users')->restrictOnDelete();
+            $t->foreignId('collection_id')->constrained('ai_collections')->restrictOnDelete();
             $t->string('title', 150); $t->timestamps();
         });
         Schema::create('ai_messages', function (Blueprint $t) {
-            $t->id(); $t->foreignId('conversation_id')->constrained('ai_conversations')->noActionOnDelete();
+            $t->id(); $t->foreignId('conversation_id')->constrained('ai_conversations')->restrictOnDelete();
             $t->string('role', 20); $t->longText('content'); $t->string('status', 20)->default('complete');
             $t->json('citations')->nullable(); $t->string('model', 100)->nullable();
             $t->timestamps();

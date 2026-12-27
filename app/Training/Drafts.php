@@ -40,7 +40,7 @@ final class Drafts
         try {
             return DB::transaction(function () use ($user, $module, $title, $payload, $key, $hash) {
                 $record = new Record;
-                $record->id = $this->newUuid();
+                $record->id = (string)Str::uuid();
                 $record->fill(['owner_id' => $user->id, 'module' => $module, 'title' => $title,
                     'payload' => $payload, 'payload_hash' => $hash, 'creation_hash' => $hash,
                     'idempotency_key' => $key, 'revision' => 1])->save();
@@ -89,7 +89,7 @@ final class Drafts
             }
             abort_unless($record->revision === $expectedRevision, 409, 'Hãy kiểm tra lại revision hiện tại.');
             $run = new Run;
-            $run->id = $this->newUuid();
+            $run->id = (string)Str::uuid();
             $run->fill(['record_id' => $id, 'requested_by' => $user->id, 'revision' => $record->revision,
                 'payload_hash' => $record->payload_hash, 'idempotency_key' => $key, 'status' => 'queued'])->save();
             $this->audit($record, $user->id, 'check.queued');
@@ -130,14 +130,6 @@ final class Drafts
         abort_unless($record->creation_hash !== null && hash_equals($record->creation_hash, $hash), 409,
             'Idempotency key đã dùng cho nội dung khác; không tự ghi đè.');
         return $record;
-    }
-
-    // sqlsrv đọc uniqueidentifier dạng chữ hoa. Giữ cùng ID giữa lần tạo và lần trả lại.
-    public function newUuid(): string
-    {
-        $uuid = (string) Str::uuid();
-
-        return DB::connection()->getDriverName() === 'sqlsrv' ? strtoupper($uuid) : $uuid;
     }
 
     private function hash(string $title, array $payload): string

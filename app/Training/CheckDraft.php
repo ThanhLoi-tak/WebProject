@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Throwable;
 
 /** Job chỉ nhận ID, không serialize user/token/file hoặc tin quyền ở lúc gửi request. */
@@ -20,7 +21,7 @@ class CheckDraft implements ShouldQueue
 
     public function handle(Registry $registry, Drafts $drafts): void
     {
-        $token = $drafts->newUuid();
+        $token = (string)Str::uuid();
         $snapshot = DB::transaction(function () use ($registry, $token) {
             $candidate = Run::find($this->runId);
             if (!$candidate) return null;

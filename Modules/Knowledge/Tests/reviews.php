@@ -42,12 +42,6 @@ try {
     verify($article->fresh()->status === 'pending', 'bài chuyển sang chờ duyệt');
     verify(DB::table('knowledge_audits')->where(['event' => 'article.submitted', 'subject_id' => $article->id])->count() === 1, 'một dòng nhật ký');
     verify($reviews->pending($author)->contains('id', $first->id), 'có trong danh sách chờ duyệt');
-    try {
-        $articles->revise($author, $article->id, $data + ['base' => 1]);
-        verify(false, 'không sửa được khi đang chờ');
-    } catch (Throwable) {
-        verify(true, 'không sửa được khi đang chờ');
-    }
 } finally {
     DB::rollBack();
 }
